@@ -122,13 +122,14 @@
              headers: h
          };
          function httpResponse(res) {
-             res.setEncoding('binary');
              var s = res.statusCode;
              if (s != null)
                  onStatus(s);
-             var data = [];
-             res.on('data', function(chunk:String) {
-                 data.push(Buffer.from(chunk, 'binary'));
+             var chunks:Array<Buffer> = [];
+             var bodyLength = 0;
+             res.on('data', function(chunk:Buffer) {
+                 chunks.push(chunk);
+                 bodyLength += chunk.length;
              });
              res.on('end', function(_) {
                 if (res.headers != null) {
@@ -138,8 +139,14 @@
                         responseHeaders.set(f, v);
                     }
                 }
-                 var buf = (data.length == 1 ? data[0] : Buffer.concat(data));
-                 responseBytes = Bytes.ofData(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+                 var body = new js.lib.Uint8Array(bodyLength);
+                 var offset = 0;
+                 for (chunk in chunks) {
+                     body.set(chunk, offset);
+                     offset += chunk.length;
+                 }
+                 chunks = [];
+                 responseBytes = Bytes.ofData(body.buffer);
                  req = null;
                  if (s != null && s >= 200 && s < 400) {
                      success(responseBytes);
