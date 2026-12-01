@@ -1,11 +1,13 @@
 package http.server.impl;
 
 import haxe.io.Path;
-import promises.Promise;
+import logazer.LogByTrace;
+import logazer.Logger;
 
 #if (sys || hxnodejs)
 
 class HttpServerBase {
+    public var log:Logger = new LogByTrace();
 
     public var onRequest:HttpRequest->HttpResponse->Promise<HttpResponse> = null;
 
@@ -31,9 +33,7 @@ class HttpServerBase {
             _fileDirs = [];
         }
         var dir = Path.normalize(Sys.getCwd() + "/" + dir);
-        #if includeHttpTraces
-        trace('serving static resources from "${dir}"', LogLevel.Info);
-        #end
+        log.info('serving static resources from "${dir}"');
         _fileDirs.push({
             prefix: prefix,
             dir: dir

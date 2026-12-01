@@ -4,12 +4,13 @@ import haxe.Http;
 import haxe.Json;
 import haxe.io.Bytes;
 import http.HttpOption;
-import logging.LogLevel;
-
+import logazer.LogByTrace;
+import logazer.Logger;
 
 
 class DefaultHttpProvider implements IHttpProvider {
     public var encodeUrl:Bool = true;
+    public var log:Logger = new LogByTrace();
 
     public function new() {
     }
@@ -43,15 +44,13 @@ class DefaultHttpProvider implements IHttpProvider {
             }
         }
 
-        #if includeHttpTraces
         var method:String = request.method;
-        trace('making "${method.toLowerCase()}" request to "${url}"', LogLevel.Debug);
-        trace('    headers:', LogLevel.Debug, request.headers);
-        trace('    query params:', LogLevel.Debug,  allParameters);
+        log.debug('making "${method.toLowerCase()}" request to "${url}"');
+        log.debug('    headers: ${request.headers}');
+        log.debug('    query params: $allParameters');
         if (request.body != null) {
-            trace('    body:', LogLevel.Debug, request.body);
+            log.debug('    body: ${request.body}');
         }
-        #end
 
         #if sys
         var output = new haxe.io.BytesOutput();

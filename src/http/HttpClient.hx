@@ -4,9 +4,11 @@ import http.HttpMethod;
 import http.HttpOption;
 import http.HttpRequest;
 import http.providers.DefaultHttpProvider;
-import logging.LogLevel;
+import logazer.LogByTrace;
+import logazer.Logger;
 
 class HttpClient {
+    public var log:Logger = new LogByTrace();
     /**
      * Whether to follow http redirects automatically or not
      */
@@ -203,50 +205,44 @@ class HttpClient {
             }
         }
 
-        #if includeHttpTraces
         var method:String = request.method;
-        trace('making "${method.toLowerCase()}" request to "${request.url.build()}"', LogLevel.Info);
-        #end
+        log.info('making "${method.toLowerCase()}" request to "${request.url.build()}"');
 
         var resOpt = provider.makeRequest(request);
 
-        #if includeHttpTraces
         switch (resOpt)
         {
             case Success(response):
             {
-                trace('response received (${response.httpStatus})', LogLevel.Info);
-                trace('response received: ', LogLevel.Debug);
-                trace('    headers:', LogLevel.Debug, response.headers);
-                trace('    body:', LogLevel.Debug, response.bodyAsString);
+                log.info('response received (${response.httpStatus})');
+                log.debug('response received: ');
+                log.debug('    headers: ${response.headers}');
+                log.debug('    body: ${response.bodyAsString}');
             }
-            case Fail(error): trace('null response received', LogLevel.Warning);
+            case Fail(error): log.warn('null response received');
         }
-        #end
 
         switch (resOpt)
         {
             case Fail(error):
             {
                 if (retryCount == null) {
-                    #if includeHttpTraces
-                    trace('request failed (${error.httpStatus})', LogLevel.Error);
-                    #end
+                    log.error('request failed (${error.httpStatus})');
                     error.retryCount = 0;
                     return Fail(error);
                 } else {
                     currentRetryCount++;
                     if (currentRetryCount > retryCount) {
                         if (retryCount > 0) {
-                            trace('request failed (${error.httpStatus}), retries exhausted', LogLevel.Error);
+                            log.error('request failed (${error.httpStatus}), retries exhausted');
                             error.retryCount = currentRetryCount - 1;
                         } else {
-                            trace('request failed (${error.httpStatus})', LogLevel.Error);
+                            log.error('request failed (${error.httpStatus})');
                             error.retryCount = 0;
                         }
                         return Fail(error);
                     } else {
-                        trace('request failed (${error.httpStatus}), retrying (${currentRetryCount} of ${retryCount})', LogLevel.Error);
+                        log.error('request failed (${error.httpStatus}), retrying (${currentRetryCount} of ${retryCount})');
                         return processRequest(request, currentRetryCount);
                     }
                 }
@@ -282,9 +278,7 @@ class HttpClient {
 
                     // we'll consider it an error if there is no location header
                     if (redirectLocation == null) {
-                        #if includeHttpTraces
-                        trace('redirect encountered (${response.httpStatus}), no location header found', LogLevel.Error);
-                        #end
+                        log.error('redirect encountered (${response.httpStatus}), no location header found');
                         var httpError = new HttpError("no location header found", response.httpStatus);
                         httpError.body = response.body;
                         httpError.headers = response.headers;

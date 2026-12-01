@@ -76,5 +76,6 @@ httpServer.start(1234);
 ```
 (see tests for more examples)
 
-# Debugging
-Use compiler flag `includeHttpTraces` to include debug traces from this library. Read test cases and logging/ExampleTracer.hx for more info.
+## Debugging
+Default logger is `LogByTrace` which responds to `--debug` and `-D no-traces`.
+Otherwise, change the logger to `LogByNull` to disable logging or implement your own.
