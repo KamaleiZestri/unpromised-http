@@ -14,11 +14,6 @@ class TestResponseTransformation extends TestBase {
 
     function setupClass() {
         BASE_URL = host();
-        haxe.Log.trace = ExampleTracer.JsonTrace;
-    }
-
-    function teardownClass() {
-        haxe.Log.trace = ExampleTracer.DefaultTrace;
     }
 
     function testBasic(async:Async) {

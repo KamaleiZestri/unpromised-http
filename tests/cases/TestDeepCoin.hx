@@ -8,14 +8,6 @@ import utest.Async;
 
 @:timeout(20000)
 class TestDeepCoin extends TestBase {
-    function setupClass() {
-        haxe.Log.trace = logging.ExampleTracer.JsonTrace;
-    }
-
-    function teardownClass() {
-        haxe.Log.trace = logging.ExampleTracer.DefaultTrace;
-    }
-
     function testBasicNoHeaders(async:Async) {
         var http = new HttpClient();
         var url = new HttpRequest('https://api.deepcoin.com/deepcoin/market/instruments?instType=SPOT');
