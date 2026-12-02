@@ -9,7 +9,7 @@ import logazer.Logger;
 class HttpServerBase {
     public var log:Logger = new LogByTrace();
 
-    public var onRequest:HttpRequest->HttpResponse->Promise<HttpResponse> = null;
+    public var onRequest:HttpRequest->HttpResponse->HttpOption = null;
 
     private var _fileDirs:Array<FileDir> = null;
 
@@ -22,7 +22,7 @@ class HttpServerBase {
         }
     }
 
-    public function start(port:Int) {
+    public function start(?address:String = "0.0.0.0", port:Int) {
     }
 
     public function stop() {
@@ -49,7 +49,7 @@ typedef FileDir = {
 #else
 
 class HttpServerBase {
-    public var onRequest:HttpRequest->HttpResponse->Promise<HttpResponse> = null;
+    public var onRequest:HttpRequest->HttpResponse->HttpResponse = null;
     
     private var options:HttpServerOptions = {};
 

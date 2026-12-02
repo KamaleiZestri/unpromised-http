@@ -14,6 +14,6 @@
         "logazer": ""
     },
     "name": "http",
-    "description": "core-haxe's http, but with no promises and no other dependencies",
+    "description": "core-haxe's http, but with no promises",
     "url": "https://github.com/KamaleiZestri/unpromised-http"
 }

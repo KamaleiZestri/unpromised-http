@@ -1,13 +1,13 @@
 package http.server.impl.nodejs;
 
-import js.node.Buffer;
 import haxe.io.Bytes;
-import js.Node;
-import sys.FileSystem;
 import haxe.io.Path;
-import js.node.Fs;
-import js.lib.Uint8Array;
+import js.Node;
 import js.lib.Error;
+import js.lib.Uint8Array;
+import js.node.Buffer;
+import js.node.Fs;
+import sys.FileSystem;
 
 using StringTools;
 
@@ -172,106 +172,107 @@ class Http2Server extends HttpServerCommon {
         response.headers = [];
         response.headers.set(StandardHeaders.ContentType, ContentTypes.TextPlain);
         var nativeResponse2:{headers:Map<String, Any>, payload:Any} = { headers: [], payload: null};
-        onRequest(request, response).then(response -> {
-            //nativeResponse.statusCode = response.httpStatus;
-            nativeResponse2.headers.set(":status", response.httpStatus);
-            if (response.headers != null) {
-                for (k in response.headers.keys()) {
-                    var v = response.headers.get(k);
-                    //nativeResponse.setHeader(k, v);
-                    nativeResponse2.headers.set(k, v);
+
+        switch (onRequest(request, response)) {
+            case Success(res): {
+                //nativeResponse.statusCode = response.httpStatus;
+                nativeResponse2.headers.set(":status", response.httpStatus);
+                if (res.headers != null) {
+                    for (k in res.headers.keys()) {
+                        var v = res.headers.get(k);
+                        //nativeResponse.setHeader(k, v);
+                        nativeResponse2.headers.set(k, v);
+                    }
+                }
+                // TODO: make optional and restricted
+                /*
+                nativeResponse.setHeader("Access-Control-Allow-Origin", "*");
+                nativeResponse.setHeader("Access-Control-Allow-Headers", "*");
+                */
+                nativeResponse2.headers.set("Access-Control-Allow-Origin", "*");
+                nativeResponse2.headers.set("Access-Control-Allow-Headers", "*");
+                if (res.body != null) {
+                    var buffer = new Uint8Array(response.body.getData(), 0, response.body.length);
+                    nativeResponse2.payload = buffer;
+                }
+                /*
+                if (response.body != null) {
+                    var buffer = new Uint8Array(response.body.getData(), 0, response.body.length);
+                    nativeResponse.write(buffer);
+                }
+                nativeResponse.end();
+                */
+
+                var nativeHeaders:Dynamic = {};
+                if (nativeResponse2.headers != null) {
+                    for (key in nativeResponse2.headers.keys()) {
+                        Reflect.setField(nativeHeaders, key, nativeResponse2.headers.get(key));
+                    }
+                }
+                stream.respond(nativeHeaders);
+                if (nativeResponse2.payload != null) {
+                    stream.end(nativeResponse2.payload);
+                } else {
+                    stream.end();
                 }
             }
-            // TODO: make optional and restricted
-            /*
-            nativeResponse.setHeader("Access-Control-Allow-Origin", "*");
-            nativeResponse.setHeader("Access-Control-Allow-Headers", "*");
-            */
-            nativeResponse2.headers.set("Access-Control-Allow-Origin", "*");
-            nativeResponse2.headers.set("Access-Control-Allow-Headers", "*");
-            if (response.body != null) {
-                var buffer = new Uint8Array(response.body.getData(), 0, response.body.length);
-                nativeResponse2.payload = buffer;
-            }
-            /*
-            if (response.body != null) {
-                var buffer = new Uint8Array(response.body.getData(), 0, response.body.length);
-                nativeResponse.write(buffer);
-            }
-            nativeResponse.end();
-            */
+            case Fail(error): {
+                var httpError:HttpError = null;
+                if ((error is HttpError)) {
+                    httpError = error;
+                } else if (error is Error) {
+                    var jsError:Error = cast(error, Error);
+                    httpError = new HttpError(jsError.message, HttpStatus.InternalServerError);
+                    httpError.body = Bytes.ofString(jsError.message);
+                } else {
+                    httpError = new HttpError(Std.string(error));
+                    httpError.httpStatus = HttpStatus.InternalServerError;
+                    httpError.body = Bytes.ofString(Std.string(error));
+                }
 
-            var nativeHeaders:Dynamic = {};
-            if (nativeResponse2.headers != null) {
-                for (key in nativeResponse2.headers.keys()) {
-                    Reflect.setField(nativeHeaders, key, nativeResponse2.headers.get(key));
+                if (httpError == null) {
+                    httpError = new HttpError("unknown error encountered", HttpStatus.InternalServerError);
+                }
+
+                // TODO: make optional and restricted
+                /*
+                nativeResponse.setHeader("Access-Control-Allow-Origin", "*");
+                nativeResponse.setHeader("Access-Control-Allow-Headers", "*");
+                */
+                nativeResponse2.headers.set("Access-Control-Allow-Origin", "*");
+                nativeResponse2.headers.set("Access-Control-Allow-Headers", "*");
+
+                if (httpError.headers != null) {
+                    for (key in httpError.headers.keys()) {
+                        //nativeResponse.setHeader(key, httpError.headers.get(key));
+                        nativeResponse2.headers.set(key, httpError.headers.get(key));
+                    }
+                }
+
+                //nativeResponse.statusCode = httpError.httpStatus;
+                nativeResponse2.headers.set(":status", httpError.httpStatus);
+                if (httpError.body != null) {
+                    var buffer = new Uint8Array(httpError.body.getData(), 0, httpError.body.length);
+                    nativeResponse2.payload = buffer;
+                    //nativeResponse.write(buffer);
+
+                }
+                //nativeResponse.end();
+
+                var nativeHeaders:Dynamic = {};
+                if (nativeResponse2.headers != null) {
+                    for (key in nativeResponse2.headers.keys()) {
+                        Reflect.setField(nativeHeaders, key, nativeResponse2.headers.get(key));
+                    }
+                }
+                stream.respond(nativeHeaders);
+                if (nativeResponse2.payload != null) {
+                    stream.end(nativeResponse2.payload);
+                } else {
+                    stream.end();
                 }
             }
-            stream.respond(nativeHeaders);
-            if (nativeResponse2.payload != null) {
-                stream.end(nativeResponse2.payload);
-            } else {
-                stream.end();
-            }
-
-
-        }, error -> {
-            var httpError:HttpError = null;
-            if ((error is HttpError)) {
-                httpError = error;
-            } else if (error is Error) {
-                var jsError:Error = cast(error, Error);
-                httpError = new HttpError(jsError.message, HttpStatus.InternalServerError);
-                httpError.body = Bytes.ofString(jsError.message);
-            } else {
-                httpError = new HttpError(Std.string(error));
-                httpError.httpStatus = HttpStatus.InternalServerError;
-                httpError.body = Bytes.ofString(Std.string(error));
-            }
-
-            if (httpError == null) {
-                httpError = new HttpError("unknown error encountered", HttpStatus.InternalServerError);
-            }
-
-            // TODO: make optional and restricted
-            /*
-            nativeResponse.setHeader("Access-Control-Allow-Origin", "*");
-            nativeResponse.setHeader("Access-Control-Allow-Headers", "*");
-            */
-            nativeResponse2.headers.set("Access-Control-Allow-Origin", "*");
-            nativeResponse2.headers.set("Access-Control-Allow-Headers", "*");
-
-            if (httpError.headers != null) {
-                for (key in httpError.headers.keys()) {
-                    //nativeResponse.setHeader(key, httpError.headers.get(key));
-                    nativeResponse2.headers.set(key, httpError.headers.get(key));
-                }
-            }
-
-            //nativeResponse.statusCode = httpError.httpStatus;
-            nativeResponse2.headers.set(":status", httpError.httpStatus);
-            if (httpError.body != null) {
-                var buffer = new Uint8Array(httpError.body.getData(), 0, httpError.body.length);
-                nativeResponse2.payload = buffer;
-                //nativeResponse.write(buffer);
-
-            }
-            //nativeResponse.end();
-
-            var nativeHeaders:Dynamic = {};
-            if (nativeResponse2.headers != null) {
-                for (key in nativeResponse2.headers.keys()) {
-                    Reflect.setField(nativeHeaders, key, nativeResponse2.headers.get(key));
-                }
-            }
-            stream.respond(nativeHeaders);
-            if (nativeResponse2.payload != null) {
-                stream.end(nativeResponse2.payload);
-            } else {
-                stream.end();
-            }
-
-        });
+        }
     }
 
     private function nativeRequestToHttpRequest(stream:Dynamic, headers:Dynamic, payload:String):HttpRequest {
@@ -316,7 +317,7 @@ class Http2Server extends HttpServerCommon {
         });
     }
 
-    public override function start(port:Int) {
+    public function start(?address:String = "0.0.0.0", port:Int) {
         trace(">>>>>>>>>>>>>>>>>>>>>>>>>>>>> L", port);
         server.listen(port);
     }

@@ -14,7 +14,6 @@ import js.node.http.ServerResponse as NativeResponse;
 import js.node.https.Server as NativeSecureServer;
 import logging.LogManager;
 import logging.Logger;
-import promises.Promise;
 import sys.FileSystem;
 import sys.io.File;
 
@@ -35,7 +34,7 @@ class HttpServer extends HttpServerCommon {
         create();
     }
 
-    public override function start(port:Int) {
+    public function start(?address:String = "0.0.0.0", port:Int) {
         if (options.secure) {
             log.info('starting secure server on port ${port}');
             if (!options.clustered) {
@@ -157,56 +156,59 @@ class HttpServer extends HttpServerCommon {
         response.httpStatus = HttpStatus.Success;
         response.headers = [];
         response.headers.set(StandardHeaders.ContentType, ContentTypes.TextPlain);
-        onRequest(request, response).then(response -> {
-            nativeResponse.statusCode = response.httpStatus;
-            if (response.headers != null) {
-                for (k in response.headers.keys()) {
-                    var v = response.headers.get(k);
-                    nativeResponse.setHeader(k, v);
+        switch (onRequest(request, response)) {
+            case Success(res): {
+                nativeResponse.statusCode = res.httpStatus;
+                if (res.headers != null) {
+                    for (k in res.headers.keys()) {
+                        var v = res.headers.get(k);
+                        nativeResponse.setHeader(k, v);
+                    }
                 }
-            }
-            // TODO: make optional and restricted
-            nativeResponse.setHeader("Access-Control-Allow-Origin", "*");
-            nativeResponse.setHeader("Access-Control-Allow-Headers", "*");
-            if (response.body != null) {
-                var buffer = new Uint8Array(response.body.getData(), 0, response.body.length);
-                nativeResponse.write(buffer);
-            }
-            nativeResponse.end();
-        }, error -> {
-            var httpError:HttpError = null;
-            if ((error is HttpError)) {
-                httpError = error;
-            } else if (error is Error) {
-                var jsError:Error = cast(error, Error);
-                httpError = new HttpError(jsError.message, HttpStatus.InternalServerError);
-                httpError.body = Bytes.ofString(jsError.message);
-            } else {
-                httpError = new HttpError(Std.string(error));
-                httpError.httpStatus = HttpStatus.InternalServerError;
-                httpError.body = Bytes.ofString(Std.string(error));
-            }
-
-            if (httpError == null) {
-                httpError = new HttpError("unknown error encountered", HttpStatus.InternalServerError);
-            }
-
-            // TODO: make optional and restricted
-            nativeResponse.setHeader("Access-Control-Allow-Origin", "*");
-            nativeResponse.setHeader("Access-Control-Allow-Headers", "*");
-            if (httpError.headers != null) {
-                for (key in httpError.headers.keys()) {
-                    nativeResponse.setHeader(key, httpError.headers.get(key));
+                // TODO: make optional and restricted
+                nativeResponse.setHeader("Access-Control-Allow-Origin", "*");
+                nativeResponse.setHeader("Access-Control-Allow-Headers", "*");
+                if (res.body != null) {
+                    var buffer = new Uint8Array(res.body.getData(), 0, res.body.length);
+                    nativeResponse.write(buffer);
                 }
+                nativeResponse.end();
             }
+            case Fail(error): {
+                var httpError:HttpError = null;
+                if ((error is HttpError)) {
+                    httpError = error;
+                } else if (error is Error) {
+                    var jsError:Error = cast(error, Error);
+                    httpError = new HttpError(jsError.message, HttpStatus.InternalServerError);
+                    httpError.body = Bytes.ofString(jsError.message);
+                } else {
+                    httpError = new HttpError(Std.string(error));
+                    httpError.httpStatus = HttpStatus.InternalServerError;
+                    httpError.body = Bytes.ofString(Std.string(error));
+                }
 
-            nativeResponse.statusCode = httpError.httpStatus;
-            if (httpError.body != null) {
-                var buffer = new Uint8Array(httpError.body.getData(), 0, httpError.body.length);
-                nativeResponse.write(buffer);
-            }
-            nativeResponse.end();
-        });
+                if (httpError == null) {
+                    httpError = new HttpError("unknown error encountered", HttpStatus.InternalServerError);
+                }
+
+                // TODO: make optional and restricted
+                nativeResponse.setHeader("Access-Control-Allow-Origin", "*");
+                nativeResponse.setHeader("Access-Control-Allow-Headers", "*");
+                if (httpError.headers != null) {
+                    for (key in httpError.headers.keys()) {
+                        nativeResponse.setHeader(key, httpError.headers.get(key));
+                    }
+                }
+
+                nativeResponse.statusCode = httpError.httpStatus;
+                if (httpError.body != null) {
+                    var buffer = new Uint8Array(httpError.body.getData(), 0, httpError.body.length);
+                    nativeResponse.write(buffer);
+                }
+                nativeResponse.end();
+            };
+        }
     }
 
     private function serveFile(filePath:String, nativeRequest:IncomingMessage, nativeResponse:NativeResponse) {
