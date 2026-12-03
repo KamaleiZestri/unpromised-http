@@ -51,7 +51,7 @@ switch (client.post('http://someurl?param1=value1', {foo: "bar"}, ["param2" => "
 ```
 (all parameters except the url are optional)
 
-# server (nodejs only currently)
+# server (just nodejs and weblink currently)
 ```haxe
 var httpServer = new HttpServer();
 httpServer.onRequest = (httpRequest, httpResponse) -> {

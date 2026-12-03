@@ -14,9 +14,13 @@ class WeblinkServer extends HttpServerBase
         super(options);
         app = new Weblink();
         app.get("/", processRequest);        
+        app.get("/:", processRequest);        
         app.put("/", processRequest);        
+        app.put("/:", processRequest);        
         app.post("/", processRequest);        
+        app.post("/:", processRequest);        
         app.head("/", processRequest);        
+        app.head("/:", processRequest);        
     }
 
     override public function start(?address:String = "0.0.0.0", port:Int) 
@@ -30,40 +34,13 @@ class WeblinkServer extends HttpServerBase
     }
 
     /**
-        Parse an entire ?string=example&failure+result=false into a map.    
-    **/
-    private function parseQueryParams(query:String):Map<String,Any>
-    {
-        var data:Map<String, String> = [];
-
-        var querySplit = query.split("?");
-        //exit if no values in query or query not initiated.
-        if (querySplit.length <=1)
-            return [];
-
-        querySplit.shift();
-        query = querySplit.join("");
-
-
-        var parameters:Array<String> = query.split("&");
-		for (param in parameters) 
-        {
-			var pair:Array<String> = param.split("=");
-			if (pair[0] != null && pair[1] != null)
-				data.set(pair[0].urlDecode(), pair[1].urlDecode());
-		}
-
-		return data;
-    }
-
-    /**
         Transmute Weblink Request into HttpRequest
     **/
     private function weblinkRequestToHttpRequest(webreq:weblink.Request):HttpRequest
     {
         var req = new HttpRequest();
         req.method = Std.string(webreq.method);
-        req.url = webreq.baseUrl;
+        req.url = webreq.baseUrl + webreq.path;
         req.headers = new Map<String,Any>();
         for (key => value in webreq.headers.keyValueIterator())
         {
@@ -72,7 +49,7 @@ class WeblinkServer extends HttpServerBase
 
         req.remoteAddress = webreq.ip;
         req.body = webreq.data; 
-        req.queryParams = parseQueryParams(webreq.path);
+        req.queryParams = req.url.queryParams;
 
         return req;
     }
@@ -85,7 +62,20 @@ class WeblinkServer extends HttpServerBase
         res.headers = [];
         res.headers.set(StandardHeaders.ContentType, ContentTypes.TextPlain);
 
-        switch (onRequest(req, res))
+        var opt:HttpOption;
+        try
+        {
+            opt = onRequest(req, res);
+        }
+        catch(err)
+        {
+            var httpError = new HttpError();
+            httpError.httpStatus = 500;
+            httpError.message = err.message;
+            opt = Fail(httpError);
+        }
+
+        switch (opt)
         {
             case Success(response): 
             {
@@ -97,7 +87,8 @@ class WeblinkServer extends HttpServerBase
                         weblinkResponse.headers.add(key,value);
                     }
                 }
-                weblinkResponse.send(response.bodyAsString);
+
+                weblinkResponse.sendBytes(response.body);
             }
             case Fail(error): 
             {
@@ -109,7 +100,11 @@ class WeblinkServer extends HttpServerBase
                         weblinkResponse.headers.add(key,value);
                     }
                 }
-                weblinkResponse.send(error.bodyAsString);
+
+                if (error.body != null)
+                    weblinkResponse.sendBytes(error.body);
+                else 
+                    weblinkResponse.send(error.message);
             }
         }
     }
