@@ -23,7 +23,7 @@ class TestAll {
         runner.addCase(new TestRequestTransformation());
         runner.addCase(new TestResponseTransformation());
         runner.addCase(new TestDeepCoin());
-        #if nodejs // currently on server impl for nodejs
+        #if (nodejs || weblink) // currently on platform with server impl
             runner.addCase(new TestHttpServer());
             runner.addCase(new TestHttpsServer());
         #end

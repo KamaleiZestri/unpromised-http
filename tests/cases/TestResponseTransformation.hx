@@ -4,7 +4,6 @@ import http.HttpClient;
 import http.HttpError;
 import http.HttpResponse;
 import http.IHttpResponseTransformer;
-import logging.ExampleTracer;
 import utest.Assert;
 import utest.Async;
 

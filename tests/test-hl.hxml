@@ -1,4 +1,5 @@
 common.hxml
+-lib weblink
 
 -D httpbin
 
