@@ -5,10 +5,17 @@ package http;
 **/
 enum abstract ContentTypes(String) from String to String {
     var ApplicationJson = "application/json";
-    var TextPlain = "text/plain";
     var FormUrlEncoded = "application/x-www-form-urlencoded";
-    var CSS = "text/css";
     var Javascript = "application/javascript";
-    var SVG = "image/svg+xml";
-    var PNG = "image/png";
+
+    var Ttf = "font/ttf";
+    var Woff2 = "font/woff2";
+
+    var Html = "text/html";
+    var Css = "text/css";
+    var TextPlain = "text/plain";
+
+    var Jpg = "image/jpeg";
+    var Png = "image/png";
+    var Svg = "image/svg+xml";
 }
