@@ -60,7 +60,6 @@ class WeblinkServer extends HttpServerBase
         var res = new HttpResponse();
         res.httpStatus = HttpStatus.Success;
         res.headers = [];
-        res.headers.set(StandardHeaders.ContentType, ContentTypes.TextPlain);
 
         var opt:HttpOption;
         try
@@ -79,28 +78,42 @@ class WeblinkServer extends HttpServerBase
         {
             case Success(response): 
             {
+                //Apply status
                 weblinkResponse.status = response.httpStatus;
-                if (response.headers != null)
+
+                //Apply headers
+                weblinkResponse.headers.clear();
+                if (response.headers == null)
+                    response.headers = [];
+                if (response.headers.get(StandardHeaders.ContentType) == null)
+                    response.headers.set(StandardHeaders.ContentType, ContentTypes.TextPlain);
+
+                for (key => value in response.headers.keyValueIterator())
                 {
-                    for (key => value in response.headers.keyValueIterator())
-                    {
-                        weblinkResponse.headers.add(key,value);
-                    }
+                    weblinkResponse.headers.add(key,value);
                 }
 
+                //Send
                 weblinkResponse.sendBytes(response.body);
             }
             case Fail(error): 
             {
+                //Apply status
                 weblinkResponse.status = error.httpStatus;
-                if (error.headers != null)
+
+                //Apply headers
+                weblinkResponse.headers.clear();
+                if (error.headers == null)
+                    error.headers = [];
+                if (error.headers.get(StandardHeaders.ContentType) == null)
+                    error.headers.set(StandardHeaders.ContentType, ContentTypes.TextPlain);
+
+                for (key => value in error.headers.keyValueIterator())
                 {
-                    for (key => value in error.headers.keyValueIterator())
-                    {
-                        weblinkResponse.headers.add(key,value);
-                    }
+                    weblinkResponse.headers.add(key,value);
                 }
 
+                //Send
                 if (error.body != null)
                     weblinkResponse.sendBytes(error.body);
                 else 
